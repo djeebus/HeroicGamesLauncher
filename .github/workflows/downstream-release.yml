@@ -1,0 +1,30 @@
+name: Downstream Release
+
+on:
+  push:
+    branches:
+      - downstream
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/install-deps
+      - name: Build AppImage
+        run: pnpm dist:linux AppImage --x64 --publish=never
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="downstream-${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
+          gh release create "$TAG" dist/Heroic*x86_64.AppImage \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Downstream build $TAG" \
+            --generate-notes \
+            --prerelease
